@@ -3,8 +3,8 @@ Vector store using FAISS
 """
 from typing import List, Optional
 from pathlib import Path
-from langchain.vectorstores import FAISS
-from langchain.schema import Document
+from langchain_community.vectorstores import FAISS
+from langchain_core.documents import Document
 from app.rag.embeddings import get_embeddings
 from app.core.config import settings
 from app.utils.logger import logger
@@ -136,9 +136,11 @@ class VectorStore:
         """
         try:
             load_path = path or self.store_path
+            index_file = Path(load_path) / "index.faiss"
             
-            if not Path(load_path).exists():
-                logger.warning(f"Vector store not found at {load_path}")
+            if not index_file.exists():
+                logger.warning(f"Vector store index not found at {index_file}, creating empty store")
+                self.vectorstore = None
                 return None
             
             self.vectorstore = FAISS.load_local(

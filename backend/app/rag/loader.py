@@ -3,13 +3,13 @@ Document loader for RAG - PDF, DOCX, TXT, CSV
 """
 from pathlib import Path
 from typing import List
-from langchain.document_loaders import (
+from langchain_community.document_loaders import (
     PyPDFLoader,
     Docx2txtLoader,
     TextLoader,
     CSVLoader
 )
-from langchain.schema import Document
+from langchain_core.documents import Document
 from app.utils.logger import logger
 
 class DocumentLoader:

@@ -2,7 +2,7 @@
 LLM Service - Google Gemini Integration
 """
 from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
-from langchain.schema import HumanMessage, SystemMessage
+from langchain_core.messages import HumanMessage, SystemMessage
 from app.core.config import settings
 from app.utils.logger import logger
 

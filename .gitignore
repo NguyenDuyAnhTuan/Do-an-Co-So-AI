@@ -66,6 +66,7 @@ frontend/dist/
 *.db
 *.sqlite
 *.sqlite3
+ai_slide.db
 
 # ===========================================
 # User Uploads & Generated Files
@@ -98,6 +99,16 @@ Thumbs.db
 # ===========================================
 *.aux
 *.log
+*.tex
+test_output*.tex
+!outputs/latex/*.tex
+
+# ===========================================
+# Test Files
+# ===========================================
+test_*.py
+!backend/tests/test_*.py
+generate_custom_slides.py
 *.out
 *.toc
 *.nav

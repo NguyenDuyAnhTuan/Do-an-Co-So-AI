@@ -1,11 +1,10 @@
 """
-Chat Agent using LangChain and Gemini
+Chat Agent using Gemini - Simplified without LangChain agents
 """
-from langchain.agents import AgentExecutor, create_react_agent
-from langchain.prompts import PromptTemplate
-from langchain.memory import ConversationBufferMemory
 from app.services.llm_service import llm_service
+from app.services.cache_service import cache_service
 from app.utils.logger import logger
+import hashlib
 
 # System prompt for Economics chatbot
 ECONOMICS_SYSTEM_PROMPT = """Bạn là một trợ lý AI chuyên về Kinh tế học, Tài chính, Kinh doanh và Marketing.
@@ -21,27 +20,38 @@ Phong cách: Học thuật, súc tích, thân thiện với sinh viên.
 """
 
 class ChatAgent:
-    """Economics Chat Agent"""
+    """Economics Chat Agent with caching"""
     
     def __init__(self):
         self.llm = llm_service.llm
-        self.memory = ConversationBufferMemory(
-            memory_key="chat_history",
-            return_messages=True
-        )
+        self.conversation_history = []  # Simple memory replacement
     
-    async def chat(self, message: str, context: str = None) -> str:
+    def _generate_cache_key(self, message: str, context: str = None) -> str:
+        """Generate cache key for request"""
+        data = f"{message}:{context or ''}"
+        return f"chat:{hashlib.md5(data.encode()).hexdigest()}"
+    
+    async def chat(self, message: str, context: str = None, use_cache: bool = True) -> str:
         """
         Process chat message and return response
         
         Args:
             message: User's message
             context: Additional context from RAG (optional)
+            use_cache: Whether to use cached response (default: True)
         
         Returns:
             AI response
         """
         try:
+            # Check cache first
+            if use_cache:
+                cache_key = self._generate_cache_key(message, context)
+                cached_response = cache_service.get(cache_key)
+                if cached_response:
+                    logger.info("Returning cached response")
+                    return cached_response
+            
             # Build prompt with context if available
             full_prompt = message
             if context:
@@ -59,11 +69,19 @@ Hãy trả lời dựa trên thông tin đã cung cấp."""
                 system_message=ECONOMICS_SYSTEM_PROMPT
             )
             
-            # Store in memory
-            self.memory.save_context(
-                {"input": message},
-                {"output": response}
-            )
+            # Cache response (5 minutes TTL)
+            if use_cache:
+                cache_service.set(cache_key, response, ttl=300)
+            
+            # Store in simple memory
+            self.conversation_history.append({
+                "input": message,
+                "output": response
+            })
+            
+            # Keep only last 10 conversations
+            if len(self.conversation_history) > 10:
+                self.conversation_history = self.conversation_history[-10:]
             
             logger.info(f"Chat response generated successfully")
             return response
@@ -74,7 +92,15 @@ Hãy trả lời dựa trên thông tin đã cung cấp."""
     
     def clear_memory(self):
         """Clear conversation memory"""
-        self.memory.clear()
+        self.conversation_history = []
+    
+    def get_conversation_context(self, limit: int = 5) -> str:
+        """Get recent conversation context"""
+        recent = self.conversation_history[-limit:]
+        context_parts = []
+        for conv in recent:
+            context_parts.append(f"User: {conv['input']}\nAssistant: {conv['output']}")
+        return "\n\n".join(context_parts)
 
 # Singleton instance
 chat_agent = ChatAgent()

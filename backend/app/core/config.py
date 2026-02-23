@@ -4,6 +4,12 @@ Application Configuration
 from pydantic_settings import BaseSettings
 from typing import List
 import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+# Load .env file from project root (3 levels up from backend/app/core/)
+env_path = Path(__file__).resolve().parent.parent.parent.parent / ".env"
+load_dotenv(dotenv_path=env_path)
 
 class Settings(BaseSettings):
     # App
@@ -29,7 +35,7 @@ class Settings(BaseSettings):
     # AI/LLM - Google Gemini
     GOOGLE_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-1.5-pro"
-    GEMINI_EMBEDDING_MODEL: str = "models/embedding-001"
+    GEMINI_EMBEDDING_MODEL: str = "models/text-embedding-004"
     
     # LangChain
     LANGCHAIN_TRACING_V2: bool = False
@@ -53,14 +59,20 @@ class Settings(BaseSettings):
     RATE_LIMIT_PER_MINUTE: int = 60
     
     # CORS
-    CORS_ORIGINS: List[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
+    CORS_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
+    
+    @property
+    def cors_origins_list(self) -> List[str]:
+        """Parse CORS_ORIGINS from comma-separated string to list"""
+        return [origin.strip() for origin in self.CORS_ORIGINS.split(",")]
     
     # Logging
     LOG_LEVEL: str = "INFO"
     LOG_DIR: str = "./logs"
     
     class Config:
-        env_file = ".env"
+        # Point to .env in project root (3 levels up from backend/app/core/)
+        env_file = "../../../.env"
         case_sensitive = True
 
 settings = Settings()
